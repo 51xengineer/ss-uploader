@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Screenshot Vault — Local Zero-Backend Archive</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Subtle custom scrollbars for dark developer aesthetic */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    .drag-active {
+      border-color: #10b981 !important;
+      background-color: rgba(16, 185, 129, 0.08) !important;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen font-sans antialiased flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top Folder Connection Bar -->
+  <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-950/60 shrink-0">
+          <svg class="w-5 h-5 text-zinc-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 13l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-semibold tracking-tight text-zinc-100 leading-tight">Screenshot Vault</h1>
+          <p class="text-xs text-zinc-400 font-mono">local-fs · zero-backend · github-ready</p>
+        </div>
+      </div>
+
+      <!-- Connection Controls -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-400">
+          <span id="statusDot" class="h-2 w-2 rounded-full bg-zinc-500"></span>
+          <span id="statusText" class="font-mono truncate max-w-[180px] sm:max-w-[240px]">Not connected</span>
+        </div>
+
+        <button id="demoModeBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition cursor-pointer">
+          Demo Mode
+        </button>
+
+        <button id="connectFolderBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-sm shadow-emerald-950/50 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+          </svg>
+          Select Local Folder
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Browser Support Warning Banner (hidden by default unless unsupported) -->
+  <div id="unsupportedBanner" class="hidden bg-amber-950/60 border-b border-amber-500/30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-200">
+      <div class="flex items-center gap-2">
+        <svg class="w-4 h-4 shrink-0 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+        </svg>
+        <span>Your browser does not support the <strong>File System Access API</strong>. Please use Chrome, Edge, or Brave to write to a local folder—or try <strong>Demo Mode</strong>.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Navigation Tabs -->
+    <div class="flex items-center justify-between border-b border-zinc-800/80 mb-6">
+      <nav class="flex items-center gap-2 -mb-px" aria-label="Workspace Tabs">
+        <button id="tabUpload" type="button" class="px-4 py-2.5 text-sm font-medium border-b-2 border-emerald-500 text-zinc-100 transition cursor-pointer flex items-center gap-2">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Upload
+        </button>
+        <button id="tabGallery" type="button" class="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition cursor-pointer flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+          Vault Gallery
+          <span id="vaultCountBadge" class="ml-0.5 px-2 py-0.5 rounded-full text-xs font-mono bg-zinc-800 text-zinc-300">0</span>
+        </button>
+      </nav>
+
+      <button id="schemaToggleBtn" type="button" class="hidden sm:inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-emerald-400 transition cursor-pointer pb-2">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+        </svg>
+        GitHub Migration Schema
+      </button>
+    </div>
+
+    <!-- UPLOAD PANEL -->
+    <section id="panelUpload" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: Dropzone & Preview -->
+      <div class="lg:col-span-7 flex flex-col gap-4">
+        <div id="dropzone" tabindex="0" class="relative rounded-2xl border-2 border-dashed border-zinc-700/80 bg-zinc-900/50 hover:bg-zinc-900/80 transition p-6 sm:p-8 flex flex-col items-center justify-center text-center min-h-[340px] cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+          <input id="fileInput" type="file" accept="image/*" class="hidden" />
+
+          <!-- Empty State -->
+          <div id="dropzoneEmpty" class="flex flex-col items-center gap-3 max-w-sm">
+            <div class="h-14 w-14 rounded-2xl bg-zinc-800/90 border border-zinc-700/80 flex items-center justify-center text-emerald-400">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-zinc-100">Drop a screenshot here, click to browse, or press <kbd class="px-1.5 py-0.5 text-xs font-mono bg-zinc-800 border border-zinc-700 rounded">Ctrl+V</kbd></p>
+              <p class="text-xs text-zinc-400 mt-1">Supports PNG, JPG, WebP, GIF directly from your clipboard or disk.</p>
+            </div>
+            <p class="text-[11px] font-mono text-zinc-500 mt-2">Target: <span class="text-zinc-300">C:\Users\&lt;User&gt;\Downloads\image-upload</span></p>
+          </div>
+
+          <!-- Preview State -->
+          <div id="dropzonePreview" class="hidden w-full flex-col items-center gap-4">
+            <div class="relative w-full max-h-[380px] overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 flex items-center justify-center">
+              <img id="previewImg" src="" alt="Screenshot preview" class="max-h-[380px] w-auto object-contain" />
+              <button id="clearImageBtn" type="button" title="Remove image" class="absolute top-2.5 right-2.5 h-8 w-8 rounded-lg bg-zinc-950/80 hover:bg-red-500/90 border border-zinc-700 text-zinc-200 flex items-center justify-center transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 text-xs font-mono bg-zinc-950/80 border border-zinc-800 rounded-xl px-3.5 py-2.5">
+              <span id="previewDimensions" class="text-zinc-400">— × — px</span>
+              <div class="flex items-center gap-3">
+                <span class="text-zinc-400">Original: <strong id="originalSizeText" class="text-zinc-200">—</strong></span>
+                <span class="text-zinc-600">→</span>
+                <span class="text-emerald-400">Output: <strong id="outputSizeText">—</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compression Controls Card -->
+        <div class="rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <label class="flex items-center gap-3 cursor-pointer select-none">
+            <input id="compressToggle" type="checkbox" checked class="sr-only peer" />
+            <div class="relative w-10 h-5 bg-zinc-700 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-emerald-500/50 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+            <div>
+              <p class="text-xs font-semibold text-zinc-200">Compress to WebP</p>
+              <p class="text-[11px] text-zinc-400">Shrinks screenshots ~50–70% before saving</p>
+            </div>
+          </label>
+
+          <div id="qualityControl" class="flex items-center gap-3 sm:min-w-[200px]">
+            <span class="text-xs text-zinc-400 font-mono">Quality</span>
+            <input id="qualitySlider" type="range" min="0.4" max="0.98" step="0.02" value="0.80" class="flex-1 accent-emerald-500 cursor-pointer" />
+            <span id="qualityValue" class="text-xs font-mono text-emerald-400 w-9 text-right">80%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Metadata Form -->
+      <div class="lg:col-span-5">
+        <form id="uploadForm" class="rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-5 sm:p-6 flex flex-col gap-4 h-full">
+          <div>
+            <h2 class="text-sm font-semibold text-zinc-100">Screenshot Metadata</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Indexed into <code class="font-mono text-emerald-400">index.json</code> for instant offline filtering.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="sourceSelect" class="block text-xs font-medium text-zinc-300 mb-1.5">Source</label>
+              <select id="sourceSelect" class="w-full rounded-lg bg-zinc-950 border border-zinc-700/80 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500">
+                <option value="x">X / Twitter</option>
+                <option value="instagram">Instagram</option>
+                <option value="reddit">Reddit</option>
+                <option value="linkedin">LinkedIn</option>
+                <option value="youtube">YouTube</option>
+                <option value="web">Web</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="slugInput" class="block text-xs font-medium text-zinc-300 mb-1.5">Short Slug / Title</label>
+              <input id="slugInput" type="text" placeholder="e.g., ui-card-inspo" maxlength="48" class="w-full rounded-lg bg-zinc-950 border border-zinc-700/80 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500" />
+            </div>
+          </div>
+
+          <div>
+            <label for="tagsInput" class="block text-xs font-medium text-zinc-300 mb-1.5">Tags <span class="text-zinc-500 font-normal">(comma-separated)</span></label>
+            <input id="tagsInput" type="text" placeholder="ui, devops, architecture, meme" class="w-full rounded-lg bg-zinc-950 border border-zinc-700/80 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label for="noteInput" class="block text-xs font-medium text-zinc-300 mb-1.5">Note / Description</label>
+            <textarea id="noteInput" rows="3" placeholder="Why did you save this screenshot? Any quick context to search later..." class="w-full rounded-lg bg-zinc-950 border border-zinc-700/80 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 resize-none"></textarea>
+          </div>
+
+          <!-- Live Path Preview -->
+          <div class="rounded-xl bg-zinc-950 border border-zinc-800/90 p-3">
+            <p class="text-[10px] uppercase tracking-wider font-semibold text-zinc-500 mb-1">Generated Relative Path</p>
+            <p id="pathPreview" class="text-xs font-mono text-emerald-400 break-all">screenshots/2026/12/20/2026-12-20_HHMMSS_x_screenshot.webp</p>
+          </div>
+
+          <button id="saveBtn" type="submit" disabled class="mt-auto w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed text-zinc-950 transition shadow-sm cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            <span id="saveBtnText">Save to Folder</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- GALLERY PANEL -->
+    <section id="panelGallery" class="hidden flex-col gap-5">
+      <!-- Search & Filter Bar -->
+      <div class="rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-4 flex flex-col md:flex-row md:items-center gap-3">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.15 5.15a7.5 7.5 0 0011.5 11.5z" />
+          </svg>
+          <input id="searchInput" type="text" placeholder="Search filename, note, tags, or source..." class="w-full rounded-lg bg-zinc-950 border border-zinc-700/80 pl-9 pr-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+        </div>
+
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+          <select id="filterSource" class="rounded-lg bg-zinc-950 border border-zinc-700/80 px-3 py-2 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+            <option value="all">All Sources</option>
+            <option value="x">X / Twitter</option>
+            <option value="instagram">Instagram</option>
+            <option value="reddit">Reddit</option>
+            <option value="linkedin">LinkedIn</option>
+            <option value="youtube">YouTube</option>
+            <option value="web">Web</option>
+            <option value="other">Other</option>
+          </select>
+
+          <input id="filterDate" type="date" class="rounded-lg bg-zinc-950 border border-zinc-700/80 px-3 py-2 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+
+          <button id="clearFiltersBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition cursor-pointer whitespace-nowrap">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Gallery Empty State -->
+      <div id="galleryEmpty" class="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 py-16 px-4 text-center">
+        <p class="text-sm font-medium text-zinc-300">No screenshots found</p>
+        <p class="text-xs text-zinc-500 mt-1" id="galleryEmptyHint">Connect a local folder (or enable Demo Mode) and upload your first screenshot.</p>
+      </div>
+
+      <!-- Gallery Grid -->
+      <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- Footer / GitHub Migration Ready Drawer -->
+  <footer class="border-t border-zinc-800/80 bg-zinc-950 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-zinc-500">
+        <span>Local-first Screenshot Vault · Reads &amp; writes directly to your selected folder via File System Access API.</span>
+        <button id="footerSchemaBtn" type="button" class="text-emerald-400 hover:text-emerald-300 font-mono text-left sm:text-right cursor-pointer">
+          View index.json schema →
+        </button>
+      </div>
+      <div id="schemaDrawer" class="hidden mt-3 rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-zinc-200">GitHub Migration Ready — <code class="font-mono text-emerald-400">index.json</code> Schema</span>
+          <span class="text-[11px] font-mono text-zinc-500">Drop directly into a private GitHub repo later</span>
+        </div>
+        <pre class="text-xs font-mono text-zinc-300 bg-zinc-950 border border-zinc-800 rounded-lg p-3 overflow-x-auto"><code>{
+  "id": "2026-12-20_221504_x",
+  "filename": "2026-12-20_221504_x_ui-card-inspo.webp",
+  "path": "screenshots/2026/12/20/2026-12-20_221504_x_ui-card-inspo.webp",
+  "date": "2026-12-20",
+  "timestamp": "2026-12-20T22:15:04.000Z",
+  "source": "x",
+  "tags": ["ui", "design"],
+  "note": "Clean card layout for dashboard",
+  "sizeBytes": 48210
+}</code></pre>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative w-full max-w-5xl max-h-[92vh] rounded-2xl border border-zinc-800 bg-zinc-950 overflow-hidden flex flex-col lg:flex-row shadow-2xl">
+      <button id="closeLightboxBtn" type="button" class="absolute top-3 right-3 z-10 h-9 w-9 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 flex items-center justify-center cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <!-- Full Image -->
+      <div class="flex-1 bg-zinc-950 flex items-center justify-center p-4 min-h-[260px] max-h-[55vh] lg:max-h-[90vh] overflow-auto">
+        <img id="lightboxImg" src="" alt="Full screenshot" class="max-h-full max-w-full object-contain rounded-lg" />
+      </div>
+
+      <!-- Metadata Sidebar -->
+      <div class="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-zinc-800 bg-zinc-900/90 p-5 flex flex-col gap-4 overflow-y-auto">
+        <div>
+          <span id="lightboxSource" class="inline-block px-2 py-0.5 rounded-md text-[11px] font-mono uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">x</span>
+          <h3 id="lightboxFilename" class="text-sm font-mono font-medium text-zinc-100 mt-2 break-all">filename.webp</h3>
+          <p id="lightboxMeta" class="text-xs text-zinc-400 mt-1 font-mono">date · size</p>
+        </div>
+
+        <div>
+          <p class="text-[10px] uppercase tracking-wider font-semibold text-zinc-500 mb-1">Relative Path</p>
+          <div class="flex items-center gap-2 bg-zinc-950 border border-zinc-800 rounded-lg p-2">
+            <code id="lightboxPath" class="text-[11px] font-mono text-zinc-300 break-all flex-1">screenshots/...</code>
+            <button id="copyPathBtn" type="button" title="Copy path" class="px-2 py-1 rounded text-[11px] font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 shrink-0 cursor-pointer">
+              Copy
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <p class="text-[10px] uppercase tracking-wider font-semibold text-zinc-500 mb-1">Tags</p>
+          <div id="lightboxTags" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div>
+          <p class="text-[10px] uppercase tracking-wider font-semibold text-zinc-500 mb-1">Note</p>
+          <p id="lightboxNote" class="text-xs text-zinc-300 leading-relaxed whitespace-pre-wrap">—</p>
+        </div>
+
+        <div class="mt-auto pt-3 border-t border-zinc-800 flex items-center gap-2">
+          <button id="deleteEntryBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            Delete Screenshot
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 shadow-xl flex items-start gap-2.5 text-xs">
+    <span id="toastIcon" class="mt-0.5 text-emerald-400 shrink-0">●</span>
+    <p id="toastMessage" class="text-zinc-100 leading-snug break-all"></p>
+  </div>
+
+  <script>
+    // Application State
+    let dirHandle = null;          // FileSystemDirectoryHandle for selected local folder
+    let isDemoMode = false;        // In-memory fallback mode flag
+    let demoBlobs = new Map();     // Map<path, Blob> for demo mode
+    let vaultIndex = [];           // Array of screenshot metadata objects from index.json
+    let currentFile = null;        // Currently staged original File/Blob
+    let currentBlob = null;        // Final processed Blob (WebP or original)
+    let currentPreviewUrl = null;  // Object URL for upload preview
+    let activeObjectUrls = [];     // Track gallery object URLs for cleanup
+    let activeLightboxItem = null; // Currently viewed metadata entry
+
+    // DOM References
+    const connectFolderBtn = document.getElementById('connectFolderBtn');
+    const demoModeBtn = document.getElementById('demoModeBtn');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const unsupportedBanner = document.getElementById('unsupportedBanner');
+
+    const tabUpload = document.getElementById('tabUpload');
+    const tabGallery = document.getElementById('tabGallery');
+    const panelUpload = document.getElementById('panelUpload');
+    const panelGallery = document.getElementById('panelGallery');
+    const vaultCountBadge = document.getElementById('vaultCountBadge');
+
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const dropzoneEmpty = document.getElementById('dropzoneEmpty');
+    const dropzonePreview = document.getElementById('dropzonePreview');
+    const previewImg = document.getElementById('previewImg');
+    const clearImageBtn = document.getElementById('clearImageBtn');
+    const previewDimensions = document.getElementById('previewDimensions');
+    const originalSizeText = document.getElementById('originalSizeText');
+    const outputSizeText = document.getElementById('outputSizeText');
+
+    const compressToggle = document.getElementById('compressToggle');
+    const qualityControl = document.getElementById('qualityControl');
+    const qualitySlider = document.getElementById('qualitySlider');
+    const qualityValue = document.getElementById('qualityValue');
+
+    const uploadForm = document.getElementById('uploadForm');
+    const sourceSelect = document.getElementById('sourceSelect');
+    const slugInput = document.getElementById('slugInput');
+    const tagsInput = document.getElementById('tagsInput');
+    const noteInput = document.getElementById('noteInput');
+    const pathPreview = document.getElementById('pathPreview');
+    const saveBtn = document.getElementById('saveBtn');
+    const saveBtnText = document.getElementById('saveBtnText');
+
+    const searchInput = document.getElementById('searchInput');
+    const filterSource = document.getElementById('filterSource');
+    const filterDate = document.getElementById('filterDate');
+    const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+    const galleryEmpty = document.getElementById('galleryEmpty');
+    const galleryEmptyHint = document.getElementById('galleryEmptyHint');
+    const galleryGrid = document.getElementById('galleryGrid');
+
+    const lightboxModal = document.getElementById('lightboxModal');
+    const closeLightboxBtn = document.getElementById('closeLightboxBtn');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxSource = document.getElementById('lightboxSource');
+    const lightboxFilename = document.getElementById('lightboxFilename');
+    const lightboxMeta = document.getElementById('lightboxMeta');
+    const lightboxPath = document.getElementById('lightboxPath');
+    const lightboxTags = document.getElementById('lightboxTags');
+    const lightboxNote = document.getElementById('lightboxNote');
+    const copyPathBtn = document.getElementById('copyPathBtn');
+    const deleteEntryBtn = document.getElementById('deleteEntryBtn');
+
+    const schemaToggleBtn = document.getElementById('schemaToggleBtn');
+    const footerSchemaBtn = document.getElementById('footerSchemaBtn');
+    const schemaDrawer = document.getElementById('schemaDrawer');
+
+    // Check browser support on load
+    if (!('showDirectoryPicker' in window)) {
+      unsupportedBanner.classList.remove('hidden');
+      connectFolderBtn.classList.add('opacity-50');
+    }
+
+    // Utility: Format bytes cleanly
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return (bytes / Math.pow(k, i)).toFixed(i === 0 ? 0 : 1) + ' ' + sizes[i];
+    }
+
+    // Utility: Sanitize slug for safe filenames
+    function sanitizeSlug(text) {
+      return (text || '')
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'screenshot';
+    }
+
+    // Utility: Build datewise path and metadata timestamp parts
+    function buildPathInfo(ext) {
+      const now = new Date();
+      const yyyy = String(now.getFullYear());
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      const dateStr = `${yyyy}-${mm}-${dd}`;
+      const timeStr = `${hh}${min}${ss}`;
+      const source = sourceSelect.value;
+      const slug = sanitizeSlug(slugInput.value);
+      const filename = `${dateStr}_${timeStr}_${source}_${slug}.${ext}`;
+      const path = `screenshots/${yyyy}/${mm}/${dd}/${filename}`;
+      return { dateStr, timeStr, source, filename, path, timestamp: now.toISOString(), id: `${dateStr}_${timeStr}_${source}` };
+    }
+
+    // Update live path preview
+    function updatePathPreview() {
+      const ext = compressToggle.checked
+        ? 'webp'
+        : (currentFile && currentFile.type.includes('png') ? 'png' : currentFile && currentFile.type.includes('gif') ? 'gif' : 'jpg');
+      pathPreview.textContent = buildPathInfo(ext).path;
+    }
+
+    // Utility: Toast notification (never uses alert/confirm)
+    let toastTimer = null;
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toastIcon');
+      const msg = document.getElementById('toastMessage');
+      msg.textContent = message;
+      icon.className = 'mt-0.5 shrink-0 ' + (type === 'error' ? 'text-red-400' : type === 'info' ? 'text-sky-400' : 'text-emerald-400');
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 4200);
+    }
+
+    // Update connection UI state
+    function setConnectionUI(connected, label, demo = false) {
+      if (connected) {
+        statusDot.className = demo ? 'h-2 w-2 rounded-full bg-indigo-400' : 'h-2 w-2 rounded-full bg-emerald-400';
+        statusText.textContent = label;
+        statusText.className = 'font-mono truncate max-w-[180px] sm:max-w-[240px] ' + (demo ? 'text-indigo-300' : 'text-emerald-300');
+      } else {
+        statusDot.className = 'h-2 w-2 rounded-full bg-zinc-500';
+        statusText.textContent = 'Not connected';
+        statusText.className = 'font-mono truncate max-w-[180px] sm:max-w-[240px] text-zinc-400';
+      }
+      updateSaveButtonState();
+    }
+
+    function updateSaveButtonState() {
+      const ready = (dirHandle !== null || isDemoMode) && currentBlob !== null;
+      saveBtn.disabled = !ready;
+      if (!dirHandle && !isDemoMode) {
+        saveBtnText.textContent = 'Connect Folder First';
+      } else if (!currentBlob) {
+        saveBtnText.textContent = 'Select or Paste a Screenshot';
+      } else {
+        saveBtnText.textContent = isDemoMode ? 'Save to Demo Vault' : 'Save to Folder';
+      }
+    }
+
+    // File System Access API: Connect Local Folder
+    connectFolderBtn.addEventListener('click', async () => {
+      if (!('showDirectoryPicker' in window)) {
+        showToast('File System Access API is not supported in this browser. Try Chrome or Edge, or use Demo Mode.', 'error');
+        return;
+      }
+      try {
+        dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        isDemoMode = false;
+        setConnectionUI(true, dirHandle.name, false);
+        await loadIndexFromDisk();
+        showToast(`Connected to folder: ${dirHandle.name}`);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          showToast(`Could not open folder: ${err.message}`, 'error');
+        }
+      }
+    });
+
+    // Enable Demo / In-Memory Mode
+    demoModeBtn.addEventListener('click', () => {
+      dirHandle = null;
+      isDemoMode = true;
+      setConnectionUI(true, 'In-Memory Demo Vault', true);
+      updateCountBadge();
+      renderGallery();
+      showToast('Demo Mode enabled. Uploads stay in browser memory.', 'info');
+    });
+
+    // Read index.json from disk
+    async function loadIndexFromDisk() {
+      if (!dirHandle) return;
+      try {
+        const indexHandle = await dirHandle.getFileHandle('index.json', { create: false });
+        const file = await indexHandle.getFile();
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        vaultIndex = Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        // index.json does not exist yet
+        vaultIndex = [];
+      }
+      updateCountBadge();
+      renderGallery();
+    }
+
+    // Write index.json to disk
+    async function saveIndexToDisk() {
+      if (!dirHandle) return;
+      const indexHandle = await dirHandle.getFileHandle('index.json', { create: true });
+      const writable = await indexHandle.createWritable();
+      await writable.write(JSON.stringify(vaultIndex, null, 2));
+      await writable.close();
+    }
+
+    // Navigate/create nested directory path (e.g., screenshots/2026/12/20)
+    async function getNestedDirHandle(rootHandle, parts, create = true) {
+      let current = rootHandle;
+      for (const part of parts) {
+        current = await current.getDirectoryHandle(part, { create });
+      }
+      return current;
+    }
+
+    // Retrieve File/Blob by relative path
+    async function readImageBlobByPath(relPath) {
+      if (isDemoMode) return demoBlobs.get(relPath) || null;
+      if (!dirHandle) return null;
+      const parts = relPath.split('/').filter(Boolean);
+      const filename = parts.pop();
+      const folderHandle = await getNestedDirHandle(dirHandle, parts, false);
+      const fileHandle = await folderHandle.getFileHandle(filename, { create: false });
+      return await fileHandle.getFile();
+    }
+
+    // Image Processing & WebP Compression
+    async function processSelectedFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Please select a valid image file.', 'error');
+        return;
+      }
+      currentFile = file;
+      originalSizeText.textContent = formatBytes(file.size);
+
+      if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
+      currentPreviewUrl = URL.createObjectURL(file);
+      previewImg.src = currentPreviewUrl;
+
+      dropzoneEmpty.classList.add('hidden');
+      dropzonePreview.classList.remove('hidden');
+      dropzonePreview.classList.add('flex');
+
+      await recompressCurrentFile();
+    }
+
+    async function recompressCurrentFile() {
+      if (!currentFile) return;
+      const shouldCompress = compressToggle.checked;
+      const quality = parseFloat(qualitySlider.value);
+
+      const img = new Image();
+      const url = URL.createObjectURL(currentFile);
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = url;
+      });
+      previewDimensions.textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+
+      if (shouldCompress) {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        currentBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality));
+      } else {
+        currentBlob = currentFile;
+      }
+      URL.revokeObjectURL(url);
+
+      outputSizeText.textContent = formatBytes(currentBlob.size);
+      updatePathPreview();
+      updateSaveButtonState();
+    }
+
+    // Reset staged image
+    function clearStagedImage() {
+      currentFile = null;
+      currentBlob = null;
+      if (currentPreviewUrl) {
+        URL.revokeObjectURL(currentPreviewUrl);
+        currentPreviewUrl = null;
+      }
+      previewImg.src = '';
+      fileInput.value = '';
+      dropzonePreview.classList.add('hidden');
+      dropzonePreview.classList.remove('flex');
+      dropzoneEmpty.classList.remove('hidden');
+      updateSaveButtonState();
+    }
+
+    // Drag & Drop + File Picker + Clipboard Paste
+    dropzone.addEventListener('click', (e) => {
+      if (e.target.closest('#clearImageBtn')) return;
+      fileInput.click();
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files && fileInput.files[0]) {
+        processSelectedFile(fileInput.files[0]);
+      }
+    });
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('drag-active');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('drag-active');
+      });
+    });
+    dropzone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) processSelectedFile(file);
+    });
+    clearImageBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearStagedImage();
+    });
+
+    // Global Ctrl+V paste handler for screenshots
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (blob) {
+            processSelectedFile(blob);
+            switchTab('upload');
+            showToast('Screenshot pasted from clipboard!', 'info');
+            break;
+          }
+        }
+      }
+    });
+
+    // Controls reactivity
+    compressToggle.addEventListener('change', () => {
+      qualityControl.classList.toggle('opacity-40', !compressToggle.checked);
+      qualitySlider.disabled = !compressToggle.checked;
+      recompressCurrentFile();
+    });
+    qualitySlider.addEventListener('input', () => {
+      qualityValue.textContent = Math.round(parseFloat(qualitySlider.value) * 100) + '%';
+    });
+    qualitySlider.addEventListener('change', recompressCurrentFile);
+    sourceSelect.addEventListener('change', updatePathPreview);
+    slugInput.addEventListener('input', updatePathPreview);
+
+    // Save Screenshot to Folder + update index.json
+    uploadForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentBlob || (!dirHandle && !isDemoMode)) return;
+
+      saveBtn.disabled = true;
+      saveBtnText.textContent = 'Saving...';
+
+      try {
+        const ext = compressToggle.checked
+          ? 'webp'
+          : (currentFile && currentFile.type.includes('png') ? 'png' : currentFile && currentFile.type.includes('gif') ? 'gif' : 'jpg');
+        const info = buildPathInfo(ext);
+        const tags = tagsInput.value
+          .split(',')
+          .map(t => t.trim().toLowerCase())
+          .filter(Boolean);
+
+        const entry = {
+          id: info.id,
+          filename: info.filename,
+          path: info.path,
+          date: info.dateStr,
+          timestamp: info.timestamp,
+          source: info.source,
+          tags,
+          note: noteInput.value.trim(),
+          sizeBytes: currentBlob.size
+        };
+
+        if (isDemoMode) {
+          demoBlobs.set(entry.path, currentBlob);
+        } else {
+          const parts = entry.path.split('/');
+          const filename = parts.pop();
+          const targetDir = await getNestedDirHandle(dirHandle, parts, true);
+          const fileHandle = await targetDir.getFileHandle(filename, { create: true });
+          const writable = await fileHandle.createWritable();
+          await writable.write(currentBlob);
+          await writable.close();
+        }
+
+        // Prepend newest first & persist index.json
+        vaultIndex.unshift(entry);
+        if (!isDemoMode) await saveIndexToDisk();
+
+        updateCountBadge();
+        renderGallery();
+        showToast(`Saved: ${entry.path}`);
+
+        // Reset form fields for quick next upload
+        clearStagedImage();
+        slugInput.value = '';
+        tagsInput.value = '';
+        noteInput.value = '';
+        updatePathPreview();
+      } catch (err) {
+        showToast(`Save failed: ${err.message}`, 'error');
+      } finally {
+        updateSaveButtonState();
+      }
+    });
+
+    // Tabs Navigation
+    function switchTab(tab) {
+      const isUpload = tab === 'upload';
+      panelUpload.classList.toggle('hidden', !isUpload);
+      panelGallery.classList.toggle('hidden', isUpload);
+      panelGallery.classList.toggle('flex', !isUpload);
+
+      tabUpload.className = isUpload
+        ? 'px-4 py-2.5 text-sm font-medium border-b-2 border-emerald-500 text-zinc-100 transition cursor-pointer flex items-center gap-2'
+        : 'px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition cursor-pointer flex items-center gap-2';
+
+      tabGallery.className = !isUpload
+        ? 'px-4 py-2.5 text-sm font-medium border-b-2 border-emerald-500 text-zinc-100 transition cursor-pointer flex items-center gap-2'
+        : 'px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition cursor-pointer flex items-center gap-2';
+
+      if (!isUpload) renderGallery();
+    }
+    tabUpload.addEventListener('click', () => switchTab('upload'));
+    tabGallery.addEventListener('click', () => switchTab('gallery'));
+
+    function updateCountBadge() {
+      vaultCountBadge.textContent = vaultIndex.length;
+    }
+
+    // Gallery Rendering & Instant Search/Filtering
+    function cleanupObjectUrls() {
+      activeObjectUrls.forEach(url => URL.revokeObjectURL(url));
+      activeObjectUrls = [];
+    }
+
+    async function renderGallery() {
+      cleanupObjectUrls();
+      galleryGrid.innerHTML = '';
+
+      const query = searchInput.value.trim().toLowerCase();
+      const srcFilter = filterSource.value;
+      const dateFilter = filterDate.value;
+
+      const filtered = vaultIndex.filter(item => {
+        if (srcFilter !== 'all' && item.source !== srcFilter) return false;
+        if (dateFilter && item.date !== dateFilter) return false;
+        if (query) {
+          const haystack = [
+            item.filename,
+            item.note,
+            item.source,
+            ...(item.tags || [])
+          ].join(' ').toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        galleryEmpty.classList.remove('hidden');
+        galleryEmptyHint.textContent = (!dirHandle && !isDemoMode)
+          ? 'Connect a local folder (or enable Demo Mode) and upload your first screenshot.'
+          : (vaultIndex.length === 0 ? 'Your vault is empty. Upload a screenshot to get started.' : 'No screenshots match your current search or filters.');
+        return;
+      }
+
+      galleryEmpty.classList.add('hidden');
+
+      for (const item of filtered) {
+        const card = document.createElement('article');
+        card.className = 'group rounded-2xl border border-zinc-800/90 bg-zinc-900/60 hover:border-emerald-500/50 overflow-hidden flex flex-col transition cursor-pointer';
+
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'aspect-video bg-zinc-950 overflow-hidden flex items-center justify-center relative border-b border-zinc-800/80';
+
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.alt = item.filename;
+        img.className = 'w-full h-full object-cover group-hover:scale-[1.03] transition duration-300';
+        imgWrap.appendChild(img);
+
+        // Load blob asynchronously from local folder / demo store
+        readImageBlobByPath(item.path).then(blob => {
+          if (blob) {
+            const url = URL.createObjectURL(blob);
+            activeObjectUrls.push(url);
+            img.src = url;
+          } else {
+            imgWrap.innerHTML = '<span class="text-xs font-mono text-zinc-600">File missing</span>';
+          }
+        }).catch(() => {
+          imgWrap.innerHTML = '<span class="text-xs font-mono text-zinc-600">Read error</span>';
+        });
+
+        const body = document.createElement('div');
+        body.className = 'p-3.5 flex flex-col gap-2 flex-1';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-center justify-between gap-2';
+        topRow.innerHTML = `
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-mono uppercase bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">${item.source}</span>
+          <span class="text-[11px] font-mono text-zinc-500">${item.date} · ${formatBytes(item.sizeBytes)}</span>
+        `;
+
+        const noteEl = document.createElement('p');
+        noteEl.className = 'text-xs text-zinc-200 line-clamp-2';
+        noteEl.textContent = item.note || item.filename;
+
+        const tagsWrap = document.createElement('div');
+        tagsWrap.className = 'flex flex-wrap gap-1 mt-auto pt-1';
+        (item.tags || []).slice(0, 4).forEach(tag => {
+          const t = document.createElement('span');
+          t.className = 'px-1.5 py-0.5 rounded bg-zinc-800/90 text-[10px] font-mono text-zinc-400';
+          t.textContent = '#' + tag;
+          tagsWrap.appendChild(t);
+        });
+
+        body.appendChild(topRow);
+        body.appendChild(noteEl);
+        if ((item.tags || []).length) body.appendChild(tagsWrap);
+
+        card.appendChild(imgWrap);
+        card.appendChild(body);
+        card.addEventListener('click', () => openLightbox(item));
+        galleryGrid.appendChild(card);
+      }
+    }
+
+    searchInput.addEventListener('input', renderGallery);
+    filterSource.addEventListener('change', renderGallery);
+    filterDate.addEventListener('change', renderGallery);
+    clearFiltersBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      filterSource.value = 'all';
+      filterDate.value = '';
+      renderGallery();
+    });
+
+    // Lightbox Modal
+    async function openLightbox(item) {
+      activeLightboxItem = item;
+      lightboxSource.textContent = item.source;
+      lightboxFilename.textContent = item.filename;
+      lightboxMeta.textContent = `${item.date} · ${formatBytes(item.sizeBytes)}`;
+      lightboxPath.textContent = item.path;
+      lightboxNote.textContent = item.note || 'No note added.';
+      lightboxTags.innerHTML = '';
+
+      if (item.tags && item.tags.length) {
+        item.tags.forEach(tag => {
+          const span = document.createElement('span');
+          span.className = 'px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-[11px] font-mono text-zinc-300';
+          span.textContent = '#' + tag;
+          lightboxTags.appendChild(span);
+        });
+      } else {
+        lightboxTags.innerHTML = '<span class="text-xs text-zinc-500">None</span>';
+      }
+
+      const blob = await readImageBlobByPath(item.path);
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        activeObjectUrls.push(url);
+        lightboxImg.src = url;
+      } else {
+        lightboxImg.src = '';
+      }
+
+      lightboxModal.classList.remove('hidden');
+    }
+
+    closeLightboxBtn.addEventListener('click', () => lightboxModal.classList.add('hidden'));
+    lightboxModal.addEventListener('click', (e) => {
+      if (e.target === lightboxModal) lightboxModal.classList.add('hidden');
+    });
+
+    // Copy relative path using document.execCommand fallback
+    copyPathBtn.addEventListener('click', () => {
+      const textarea = document.createElement('textarea');
+      textarea.value = lightboxPath.textContent;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showToast('Copied relative path to clipboard!');
+    });
+
+    // Delete entry from index.json and remove file from disk
+    deleteEntryBtn.addEventListener('click', async () => {
+      if (!activeLightboxItem) return;
+      const target = activeLightboxItem;
+      try {
+        if (isDemoMode) {
+          demoBlobs.delete(target.path);
+        } else if (dirHandle) {
+          const parts = target.path.split('/');
+          const filename = parts.pop();
+          const folderHandle = await getNestedDirHandle(dirHandle, parts, false);
+          await folderHandle.removeEntry(filename);
+        }
+        vaultIndex = vaultIndex.filter(x => x.path !== target.path);
+        if (!isDemoMode) await saveIndexToDisk();
+
+        lightboxModal.classList.add('hidden');
+        updateCountBadge();
+        renderGallery();
+        showToast(`Deleted: ${target.filename}`);
+      } catch (err) {
+        showToast(`Could not delete file: ${err.message}`, 'error');
+      }
+    });
+
+    // Schema Drawer Toggle
+    function toggleSchemaDrawer() {
+      schemaDrawer.classList.toggle('hidden');
+      if (!schemaDrawer.classList.contains('hidden')) {
+        schemaDrawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+    schemaToggleBtn.addEventListener('click', toggleSchemaDrawer);
+    footerSchemaBtn.addEventListener('click', toggleSchemaDrawer);
+
+    // Initialize default preview path
+    updatePathPreview();
+  </script>
+</body>
+</html>
