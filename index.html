@@ -31,6 +31,86 @@
       border-color: #10b981 !important;
       background-color: rgba(16, 185, 129, 0.08) !important;
     }
+
+    /* Dynamic Footer Interactive Patterns */
+    .footer-card {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      --mx: 50%;
+      --my: 50%;
+    }
+    .footer-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      opacity: 0;
+      transition: opacity 280ms ease;
+      background: radial-gradient(
+        260px circle at var(--mx) var(--my),
+        rgba(16, 185, 129, 0.14),
+        transparent 68%
+      );
+      pointer-events: none;
+    }
+    .footer-card:hover::before {
+      opacity: 1;
+    }
+    .ripple-btn {
+      position: relative;
+      overflow: hidden;
+    }
+    .footer-btn-ripple {
+      position: absolute;
+      border-radius: 9999px;
+      background: rgba(52, 211, 153, 0.35);
+      transform: scale(0);
+      animation: footerRipple 580ms ease-out forwards;
+      pointer-events: none;
+    }
+    @keyframes footerRipple {
+      to {
+        transform: scale(2.8);
+        opacity: 0;
+      }
+    }
+    .pattern-mode-btn[data-active="true"] {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.16);
+    }
+    .kbd-chip {
+      transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+    .kbd-chip.kbd-active {
+      transform: translateY(1px) scale(0.96);
+      border-color: rgba(16, 185, 129, 0.7);
+      background-color: rgba(16, 185, 129, 0.2);
+      color: #a7f3d0;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.25);
+    }
+    .signal-bar {
+      transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
+    }
+    @keyframes trailPopIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .trail-pill {
+      animation: trailPopIn 220ms ease-out;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .footer-btn-ripple, .trail-pill { animation: none; }
+      .signal-bar, .kbd-chip, .footer-card::before { transition: none; }
+    }
   </style>
 </head>
 <body class="bg-zinc-950 text-zinc-100 min-h-screen font-sans antialiased flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -270,16 +350,132 @@
     </section>
   </main>
 
-  <!-- Footer / GitHub Migration Ready Drawer -->
-  <footer class="border-t border-zinc-800/80 bg-zinc-950 mt-auto">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-zinc-500">
-        <span>Local-first Screenshot Vault · Reads &amp; writes directly to your selected folder via File System Access API.</span>
-        <button id="footerSchemaBtn" type="button" class="text-emerald-400 hover:text-emerald-300 font-mono text-left sm:text-right cursor-pointer">
-          View index.json schema →
+  <!-- Dynamic Interaction Patterns Footer / GitHub Migration Ready Drawer -->
+  <footer id="dynamicFooter" class="relative overflow-hidden border-t border-zinc-800/80 bg-zinc-950 mt-auto">
+    <!-- Pointer- & event-reactive background pattern canvas -->
+    <canvas id="footerPatternCanvas" class="pointer-events-none absolute inset-0 w-full h-full opacity-95"></canvas>
+    <!-- Top accent hairline -->
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent"></div>
+
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-5 flex flex-col gap-4">
+      <!-- Interactive Pattern Modules -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+
+        <!-- Module 1: Pattern Engine Switcher -->
+        <div class="footer-card rounded-2xl border border-zinc-800/90 bg-zinc-900/65 backdrop-blur-sm p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">Pattern Engine</p>
+              <p class="text-[11px] font-mono text-zinc-500 mt-0.5">Move cursor or click anywhere below</p>
+            </div>
+            <span id="patternStatusDot" class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)] shrink-0"></span>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Footer visual pattern mode">
+            <button type="button" data-pattern="dots" data-active="true" class="pattern-mode-btn ripple-btn px-2 py-1.5 rounded-lg text-[11px] font-mono border border-zinc-700/80 bg-zinc-950/70 text-zinc-300 hover:border-zinc-500 transition cursor-pointer">Dots</button>
+            <button type="button" data-pattern="waves" data-active="false" class="pattern-mode-btn ripple-btn px-2 py-1.5 rounded-lg text-[11px] font-mono border border-zinc-700/80 bg-zinc-950/70 text-zinc-300 hover:border-zinc-500 transition cursor-pointer">Waves</button>
+            <button type="button" data-pattern="nodes" data-active="false" class="pattern-mode-btn ripple-btn px-2 py-1.5 rounded-lg text-[11px] font-mono border border-zinc-700/80 bg-zinc-950/70 text-zinc-300 hover:border-zinc-500 transition cursor-pointer">Nodes</button>
+            <button type="button" data-pattern="pause" data-active="false" class="pattern-mode-btn ripple-btn px-2 py-1.5 rounded-lg text-[11px] font-mono border border-zinc-700/80 bg-zinc-950/70 text-zinc-300 hover:border-zinc-500 transition cursor-pointer">Pause</button>
+          </div>
+
+          <div class="mt-auto pt-1 flex items-center gap-2.5">
+            <span class="text-[10px] font-mono uppercase text-zinc-500 shrink-0">Energy</span>
+            <div class="flex-1 h-1.5 rounded-full bg-zinc-950 border border-zinc-800 overflow-hidden">
+              <div id="interactionEnergyBar" class="h-full w-[4%] rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-sky-400 transition-[width] duration-150"></div>
+            </div>
+            <span id="interactionEnergyText" class="text-[10px] font-mono text-emerald-400 w-8 text-right">0%</span>
+          </div>
+        </div>
+
+        <!-- Module 2: Live Interaction Telemetry -->
+        <div class="footer-card rounded-2xl border border-zinc-800/90 bg-zinc-900/65 backdrop-blur-sm p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">Interaction Pulse</p>
+              <p id="lastInteractionLabel" class="text-[11px] font-mono text-emerald-400/90 mt-0.5 truncate max-w-[180px]">idle · waiting</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-zinc-950 border border-zinc-800 text-zinc-300 shrink-0">
+              <span id="interactionCount">0</span> evt
+            </span>
+          </div>
+
+          <!-- 24-bar live activity sparkline -->
+          <div id="interactionBars" class="h-9 flex items-end gap-[3px] px-2 py-1.5 rounded-xl bg-zinc-950/90 border border-zinc-800/80" aria-hidden="true"></div>
+
+          <div class="mt-auto flex items-center justify-between gap-2">
+            <span class="text-[10px] font-mono text-zinc-500">Live UI burst meter</span>
+            <button id="emitRippleBtn" type="button" class="ripple-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 transition cursor-pointer">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+              Emit Ripple
+            </button>
+          </div>
+        </div>
+
+        <!-- Module 3: Live Keycaps & Vault Snapshot -->
+        <div class="footer-card rounded-2xl border border-zinc-800/90 bg-zinc-900/65 backdrop-blur-sm p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">Shortcuts &amp; Vault</p>
+            <div class="inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-400">
+              <span id="footerConnDot" class="h-1.5 w-1.5 rounded-full bg-zinc-500"></span>
+              <span id="footerConnState">Standby</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <kbd data-kbd="paste" class="kbd-chip px-2 py-1 rounded-md text-[10px] font-mono bg-zinc-950 border border-zinc-700/80 text-zinc-300">Ctrl+V <span class="text-zinc-500">paste</span></kbd>
+            <kbd data-kbd="tab" class="kbd-chip px-2 py-1 rounded-md text-[10px] font-mono bg-zinc-950 border border-zinc-700/80 text-zinc-300">Tab <span class="text-zinc-500">nav</span></kbd>
+            <kbd data-kbd="esc" class="kbd-chip px-2 py-1 rounded-md text-[10px] font-mono bg-zinc-950 border border-zinc-700/80 text-zinc-300">Esc <span class="text-zinc-500">modal</span></kbd>
+            <kbd data-kbd="slash" class="kbd-chip px-2 py-1 rounded-md text-[10px] font-mono bg-zinc-950 border border-zinc-700/80 text-zinc-300">/ <span class="text-zinc-500">search</span></kbd>
+          </div>
+
+          <div class="mt-auto grid grid-cols-2 gap-2 text-[11px] font-mono">
+            <div class="rounded-lg bg-zinc-950/90 border border-zinc-800/80 px-2.5 py-1.5 flex items-center justify-between">
+              <span class="text-zinc-500">Items</span>
+              <span id="footerVaultCount" class="text-zinc-200 font-medium">0</span>
+            </div>
+            <div class="rounded-lg bg-zinc-950/90 border border-zinc-800/80 px-2.5 py-1.5 flex items-center justify-between">
+              <span class="text-zinc-500">Stored</span>
+              <span id="footerVaultSize" class="text-emerald-400 font-medium">0 B</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent UI Interaction Breadcrumb Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800/70 bg-zinc-950/75 backdrop-blur-sm px-3.5 py-2">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <span class="text-[10px] uppercase tracking-wider font-mono text-zinc-500 shrink-0">Recent pattern trail</span>
+          <div id="interactionTrail" class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-mono text-zinc-600">interact with the page to record events…</span>
+          </div>
+        </div>
+        <button id="clearTrailBtn" type="button" class="text-[11px] font-mono text-zinc-500 hover:text-zinc-300 transition cursor-pointer shrink-0">
+          Clear
         </button>
       </div>
-      <div id="schemaDrawer" class="hidden mt-3 rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+
+      <!-- Bottom Meta Row & Existing Schema Trigger -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-t border-zinc-800/70 text-xs text-zinc-500">
+        <span>Local-first Screenshot Vault · Reads &amp; writes directly to your selected folder via File System Access API.</span>
+        <div class="flex items-center gap-3 shrink-0">
+          <button id="scrollTopBtn" type="button" title="Back to top" class="ripple-btn group relative h-8 w-8 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-300 hover:text-emerald-300 flex items-center justify-center transition cursor-pointer">
+            <svg class="absolute inset-0 -rotate-90 w-8 h-8 pointer-events-none" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(63,63,70,0.45)" stroke-width="2" />
+              <circle id="scrollProgressCircle" cx="18" cy="18" r="15.5" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-dasharray="97.39" stroke-dashoffset="97.39" />
+            </svg>
+            <svg id="scrollTopArrow" class="w-3.5 h-3.5 relative z-10 transition-transform duration-150 group-hover:-translate-y-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+            </svg>
+          </button>
+
+          <button id="footerSchemaBtn" type="button" class="text-emerald-400 hover:text-emerald-300 font-mono text-left sm:text-right cursor-pointer">
+            View index.json schema →
+          </button>
+        </div>
+      </div>
+
+      <!-- Existing Schema Drawer -->
+      <div id="schemaDrawer" class="hidden rounded-xl border border-zinc-800 bg-zinc-900/90 backdrop-blur-sm p-4">
         <div class="flex items-center justify-between mb-2">
           <span class="text-xs font-semibold text-zinc-200">GitHub Migration Ready — <code class="font-mono text-emerald-400">index.json</code> Schema</span>
           <span class="text-[11px] font-mono text-zinc-500">Drop directly into a private GitHub repo later</span>
@@ -1006,6 +1202,562 @@
 
     // Initialize default preview path
     updatePathPreview();
+
+    // =========================================================================
+    // Dynamic Interaction Patterns Footer Engine (self-contained)
+    // =========================================================================
+    (() => {
+      const footer = document.getElementById('dynamicFooter');
+      const canvas = document.getElementById('footerPatternCanvas');
+      if (!footer || !canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      const patternBtns = Array.from(footer.querySelectorAll('.pattern-mode-btn'));
+      const patternStatusDot = document.getElementById('patternStatusDot');
+      const energyBar = document.getElementById('interactionEnergyBar');
+      const energyText = document.getElementById('interactionEnergyText');
+      const barsContainer = document.getElementById('interactionBars');
+      const interactionCountEl = document.getElementById('interactionCount');
+      const lastInteractionEl = document.getElementById('lastInteractionLabel');
+      const emitRippleBtn = document.getElementById('emitRippleBtn');
+      const trailContainer = document.getElementById('interactionTrail');
+      const clearTrailBtn = document.getElementById('clearTrailBtn');
+      const footerVaultCount = document.getElementById('footerVaultCount');
+      const footerVaultSize = document.getElementById('footerVaultSize');
+      const footerConnState = document.getElementById('footerConnState');
+      const footerConnDot = document.getElementById('footerConnDot');
+      const scrollTopBtn = document.getElementById('scrollTopBtn');
+      const scrollProgressCircle = document.getElementById('scrollProgressCircle');
+      const scrollTopArrow = document.getElementById('scrollTopArrow');
+      const footerCards = Array.from(footer.querySelectorAll('.footer-card'));
+      const kbdChips = {
+        paste: footer.querySelector('[data-kbd="paste"]'),
+        tab: footer.querySelector('[data-kbd="tab"]'),
+        esc: footer.querySelector('[data-kbd="esc"]'),
+        slash: footer.querySelector('[data-kbd="slash"]'),
+      };
+
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let patternMode = prefersReducedMotion ? 'pause' : 'dots';
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let rafId = null;
+      let phase = 0;
+
+      // Pointer & interaction energy state
+      const pointer = { x: -999, y: -999, inside: false };
+      let energy = 0;
+      let pendingBurst = 0;
+      let totalEvents = 0;
+      const ripples = [];
+      const recentTrail = [];
+      let lastScrollTrailAt = 0;
+      let lastInputTrailAt = 0;
+
+      // 24-bar sparkline setup
+      const BAR_COUNT = 24;
+      const barValues = new Array(BAR_COUNT).fill(0);
+      const barElements = [];
+      for (let i = 0; i < BAR_COUNT; i++) {
+        const bar = document.createElement('div');
+        bar.className = 'signal-bar flex-1 rounded-sm bg-zinc-800';
+        bar.style.height = '12%';
+        barsContainer.appendChild(bar);
+        barElements.push(bar);
+      }
+
+      // Drifting graph nodes for 'nodes' mode
+      const NODE_COUNT = 30;
+      const nodes = Array.from({ length: NODE_COUNT }, () => ({
+        x: Math.random() * 800,
+        y: Math.random() * 260,
+        vx: (Math.random() - 0.5) * 0.48,
+        vy: (Math.random() - 0.5) * 0.36,
+        r: 1.5 + Math.random() * 1.4,
+      }));
+
+      function resizeCanvas() {
+        const rect = footer.getBoundingClientRect();
+        width = Math.max(1, rect.width);
+        height = Math.max(1, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        nodes.forEach((n) => {
+          n.x = Math.min(width, Math.max(0, n.x));
+          n.y = Math.min(height, Math.max(0, n.y));
+        });
+
+        if (patternMode === 'pause') drawFrame();
+      }
+
+      function spawnCanvasRipple(x, y, color = 'rgba(52, 211, 153, ') {
+        if (ripples.length > 12) ripples.shift();
+        ripples.push({
+          x,
+          y,
+          radius: 4,
+          maxRadius: Math.max(width, height) * 0.42,
+          alpha: 0.75,
+          color,
+        });
+      }
+
+      function spawnButtonRipple(btn, e) {
+        const rect = btn.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height);
+        const wave = document.createElement('span');
+        wave.className = 'footer-btn-ripple';
+        wave.style.width = `${size}px`;
+        wave.style.height = `${size}px`;
+        const cx = e && typeof e.clientX === 'number' ? e.clientX - rect.left : rect.width / 2;
+        const cy = e && typeof e.clientY === 'number' ? e.clientY - rect.top : rect.height / 2;
+        wave.style.left = `${cx - size / 2}px`;
+        wave.style.top = `${cy - size / 2}px`;
+        btn.appendChild(wave);
+        wave.addEventListener('animationend', () => wave.remove());
+      }
+
+      function renderTrail() {
+        trailContainer.innerHTML = '';
+        if (recentTrail.length === 0) {
+          const empty = document.createElement('span');
+          empty.className = 'text-[11px] font-mono text-zinc-600';
+          empty.textContent = 'interact with the page to record events…';
+          trailContainer.appendChild(empty);
+          return;
+        }
+        recentTrail.forEach((label, idx) => {
+          if (idx > 0) {
+            const sep = document.createElement('span');
+            sep.className = 'text-[10px] font-mono text-zinc-600';
+            sep.textContent = '→';
+            trailContainer.appendChild(sep);
+          }
+          const pill = document.createElement('span');
+          pill.className = idx === recentTrail.length - 1
+            ? 'trail-pill px-2 py-0.5 rounded-md text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/35'
+            : 'px-2 py-0.5 rounded-md text-[10px] font-mono bg-zinc-900 text-zinc-400 border border-zinc-800';
+          pill.textContent = label;
+          trailContainer.appendChild(pill);
+        });
+      }
+
+      function recordInteraction(label, boost = 0.25, addToTrail = true, emitFromTop = false, color) {
+        totalEvents += 1;
+        energy = Math.min(1, energy + boost);
+        pendingBurst = Math.min(1, pendingBurst + boost * 1.15);
+        interactionCountEl.textContent = totalEvents;
+        lastInteractionEl.textContent = label;
+
+        if (addToTrail) {
+          if (recentTrail[recentTrail.length - 1] !== label || label.startsWith('ripple') || label.startsWith('key:')) {
+            recentTrail.push(label);
+            if (recentTrail.length > 4) recentTrail.shift();
+            renderTrail();
+          }
+        }
+        if (emitFromTop && patternMode !== 'pause') {
+          spawnCanvasRipple(width * (0.15 + Math.random() * 0.7), 0, color);
+        }
+      }
+
+      function pulseKbd(keyName) {
+        const el = kbdChips[keyName];
+        if (!el) return;
+        el.classList.add('kbd-active');
+        setTimeout(() => el.classList.remove('kbd-active'), 220);
+      }
+
+      function setPatternMode(mode, logEvent = true) {
+        patternMode = mode;
+        patternBtns.forEach((btn) => {
+          btn.dataset.active = String(btn.dataset.pattern === mode);
+        });
+        const isPaused = mode === 'pause';
+        patternStatusDot.className = isPaused
+          ? 'h-2 w-2 rounded-full bg-zinc-500 shrink-0'
+          : 'h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)] shrink-0';
+
+        if (isPaused) {
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+          drawFrame();
+        } else {
+          if (rafId === null) loop();
+          spawnCanvasRipple(width / 2, height / 2);
+        }
+        if (logEvent) recordInteraction(`pattern:${mode}`, 0.35, true, false);
+      }
+
+      function drawDots() {
+        const gap = 26;
+        const cols = Math.ceil(width / gap);
+        const rows = Math.ceil(height / gap);
+        const speedBoost = 1 + energy * 1.4;
+
+        for (let r = 0; r <= rows; r++) {
+          for (let c = 0; c <= cols; c++) {
+            const x = c * gap + 6;
+            const y = r * gap + 6;
+            const wave = (Math.sin(c * 0.45 + r * 0.35 - phase * speedBoost) + 1) * 0.5;
+            let glow = wave * (0.14 + energy * 0.16);
+            let radius = 1.0 + wave * 0.45;
+
+            if (pointer.inside) {
+              const dx = x - pointer.x;
+              const dy = y - pointer.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist < 150) {
+                const prox = 1 - dist / 150;
+                glow += prox * 0.65;
+                radius += prox * 1.85;
+              }
+            }
+
+            for (let i = 0; i < ripples.length; i++) {
+              const rp = ripples[i];
+              const d = Math.hypot(x - rp.x, y - rp.y);
+              const band = Math.abs(d - rp.radius);
+              if (band < 24) {
+                const hit = (1 - band / 24) * rp.alpha;
+                glow += hit * 0.8;
+                radius += hit * 1.9;
+              }
+            }
+
+            const alpha = Math.min(0.9, 0.08 + glow);
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = glow > 0.24
+              ? `rgba(52, 211, 153, ${alpha})`
+              : `rgba(113, 113, 122, ${Math.min(0.35, alpha)})`;
+            ctx.fill();
+          }
+        }
+      }
+
+      function drawWaves() {
+        const layers = [
+          { amp: 14, freq: 0.0085, speed: 1.0, base: 0.32, color: 'rgba(16, 185, 129, 0.28)' },
+          { amp: 20, freq: 0.0065, speed: -0.75, base: 0.50, color: 'rgba(20, 184, 166, 0.24)' },
+          { amp: 12, freq: 0.012, speed: 1.3, base: 0.66, color: 'rgba(56, 189, 248, 0.20)' },
+          { amp: 16, freq: 0.0052, speed: 0.55, base: 0.80, color: 'rgba(52, 211, 153, 0.16)' },
+        ];
+        const pointerBias = pointer.inside ? (pointer.x / width - 0.5) * 1.8 : 0;
+
+        layers.forEach((layer, idx) => {
+          const amp = layer.amp * (0.7 + energy * 1.15);
+          const midY = height * layer.base;
+          ctx.beginPath();
+          for (let x = 0; x <= width; x += 8) {
+            let y = midY + Math.sin(x * layer.freq + phase * layer.speed + pointerBias + idx) * amp;
+            if (pointer.inside) {
+              const dist = Math.abs(x - pointer.x);
+              if (dist < 140) {
+                const influence = (1 - dist / 140) * ((pointer.y - midY) * 0.22);
+                y += influence;
+              }
+            }
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = layer.color;
+          ctx.lineWidth = idx === 1 ? 1.8 : 1.25;
+          ctx.stroke();
+        });
+
+        if (pointer.inside) {
+          ctx.beginPath();
+          ctx.moveTo(pointer.x, 0);
+          ctx.lineTo(pointer.x, height);
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.14)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      function drawNodes() {
+        const speedMul = 1 + energy * 2.2;
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          n.x += n.vx * speedMul;
+          n.y += n.vy * speedMul;
+          if (n.x < 0 || n.x > width) n.vx *= -1;
+          if (n.y < 0 || n.y > height) n.vy *= -1;
+          n.x = Math.min(width, Math.max(0, n.x));
+          n.y = Math.min(height, Math.max(0, n.y));
+        }
+
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            const dist = Math.hypot(a.x - b.x, a.y - b.y);
+            if (dist < 120) {
+              const alpha = (1 - dist / 120) * (0.18 + energy * 0.18);
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.strokeStyle = `rgba(52, 211, 153, ${alpha})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+          if (pointer.inside) {
+            const pd = Math.hypot(a.x - pointer.x, a.y - pointer.y);
+            if (pd < 155) {
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(pointer.x, pointer.y);
+              ctx.strokeStyle = `rgba(110, 231, 183, ${(1 - pd / 155) * 0.48})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, a.r + energy * 0.7, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.55)';
+          ctx.fill();
+        }
+      }
+
+      function drawRipples() {
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.radius += 5.2 + energy * 3;
+          rp.alpha *= 0.962;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
+          ctx.strokeStyle = `${rp.color}${rp.alpha.toFixed(3)})`;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          if (rp.alpha < 0.025 || rp.radius > rp.maxRadius) {
+            ripples.splice(i, 1);
+          }
+        }
+      }
+
+      function drawFrame() {
+        ctx.clearRect(0, 0, width, height);
+        if (patternMode === 'waves') drawWaves();
+        else if (patternMode === 'nodes') drawNodes();
+        else drawDots();
+        if (patternMode !== 'pause') drawRipples();
+      }
+
+      function loop() {
+        phase += 0.022 + energy * 0.03;
+        energy *= 0.955;
+        if (energy < 0.004) energy = 0;
+
+        const pct = Math.round(energy * 100);
+        energyBar.style.width = `${Math.max(4, pct)}%`;
+        energyText.textContent = `${pct}%`;
+
+        drawFrame();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      // Live equalizer update every 240ms
+      setInterval(() => {
+        barValues.shift();
+        const level = Math.min(1, pendingBurst);
+        barValues.push(level);
+        pendingBurst *= 0.35;
+
+        barElements.forEach((el, idx) => {
+          const val = barValues[idx];
+          el.style.height = `${Math.max(12, Math.round(val * 100))}%`;
+          if (val > 0.65) el.className = 'signal-bar flex-1 rounded-sm bg-emerald-400';
+          else if (val > 0.32) el.className = 'signal-bar flex-1 rounded-sm bg-teal-500/80';
+          else if (val > 0.08) el.className = 'signal-bar flex-1 rounded-sm bg-emerald-700/75';
+          else el.className = 'signal-bar flex-1 rounded-sm bg-zinc-800';
+        });
+      }, 240);
+
+      // Sync vault summary stats from existing app state
+      function syncVaultStats() {
+        const count = Array.isArray(vaultIndex) ? vaultIndex.length : 0;
+        const totalBytes = Array.isArray(vaultIndex)
+          ? vaultIndex.reduce((sum, item) => sum + (item.sizeBytes || 0), 0)
+          : 0;
+        footerVaultCount.textContent = String(count);
+        footerVaultSize.textContent = formatBytes(totalBytes);
+
+        if (isDemoMode) {
+          footerConnState.textContent = 'Demo';
+          footerConnDot.className = 'h-1.5 w-1.5 rounded-full bg-indigo-400';
+        } else if (dirHandle) {
+          footerConnState.textContent = 'Local FS';
+          footerConnDot.className = 'h-1.5 w-1.5 rounded-full bg-emerald-400';
+        } else {
+          footerConnState.textContent = 'Standby';
+          footerConnDot.className = 'h-1.5 w-1.5 rounded-full bg-zinc-500';
+        }
+      }
+
+      const stateObserver = new MutationObserver(() => syncVaultStats());
+      stateObserver.observe(vaultCountBadge, { childList: true, characterData: true, subtree: true });
+      stateObserver.observe(statusText, { childList: true, characterData: true, subtree: true });
+
+      // Spotlight hover tracking for footer cards
+      footerCards.forEach((card) => {
+        card.addEventListener('pointermove', (e) => {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+          card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+        });
+      });
+
+      // Footer pointer tracking + click ripple waves
+      footer.addEventListener('pointermove', (e) => {
+        const rect = footer.getBoundingClientRect();
+        pointer.x = e.clientX - rect.left;
+        pointer.y = e.clientY - rect.top;
+        pointer.inside = true;
+        energy = Math.min(1, energy + 0.035);
+        pendingBurst = Math.min(1, pendingBurst + 0.045);
+      });
+      footer.addEventListener('pointerleave', () => {
+        pointer.inside = false;
+      });
+      footer.addEventListener('click', (e) => {
+        const rect = footer.getBoundingClientRect();
+        if (patternMode !== 'pause') {
+          spawnCanvasRipple(e.clientX - rect.left, e.clientY - rect.top);
+        }
+        if (e.target.closest('.ripple-btn')) {
+          spawnButtonRipple(e.target.closest('.ripple-btn'), e);
+        }
+      });
+
+      // Pattern switcher buttons
+      patternBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setPatternMode(btn.dataset.pattern, true));
+      });
+
+      // Manual Emit Ripple action
+      emitRippleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        spawnButtonRipple(emitRippleBtn, e);
+        if (patternMode === 'pause') {
+          setPatternMode('dots', false);
+        }
+        const rect = footer.getBoundingClientRect();
+        const x = Math.max(0, Math.min(width, e.clientX - rect.left || width / 2));
+        const y = Math.max(0, Math.min(height, e.clientY - rect.top || height / 2));
+        spawnCanvasRipple(x, y);
+        spawnCanvasRipple(width * 0.25, height * 0.5, 'rgba(56, 189, 248, ');
+        spawnCanvasRipple(width * 0.75, height * 0.5, 'rgba(45, 212, 191, ');
+        recordInteraction('ripple:manual', 0.65, true, false);
+      });
+
+      // Clear recent trail
+      clearTrailBtn.addEventListener('click', () => {
+        recentTrail.length = 0;
+        renderTrail();
+      });
+
+      // Magnetic hover & scroll-progress ring on Back to Top button
+      const CIRCUMFERENCE = 97.39;
+      function updateScrollProgress() {
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const progress = maxScroll > 0 ? Math.min(1, window.scrollY / maxScroll) : 0;
+        scrollProgressCircle.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - progress));
+      }
+      window.addEventListener('scroll', () => {
+        updateScrollProgress();
+        const now = Date.now();
+        energy = Math.min(1, energy + 0.06);
+        pendingBurst = Math.min(1, pendingBurst + 0.08);
+        if (now - lastScrollTrailAt > 900) {
+          lastScrollTrailAt = now;
+          recordInteraction('scroll', 0.14, true, false);
+        }
+      }, { passive: true });
+
+      scrollTopBtn.addEventListener('pointermove', (e) => {
+        const rect = scrollTopBtn.getBoundingClientRect();
+        const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.22;
+        const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.22;
+        scrollTopArrow.style.transform = `translate(${dx}px, ${dy}px)`;
+      });
+      scrollTopBtn.addEventListener('pointerleave', () => {
+        scrollTopArrow.style.transform = '';
+      });
+      scrollTopBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        recordInteraction('scroll:top', 0.3, true, true);
+      });
+
+      // Observe global app UI interactions to feed dynamic patterns
+      tabUpload.addEventListener('click', () => recordInteraction('tab:upload', 0.3, true, true));
+      tabGallery.addEventListener('click', () => recordInteraction('tab:gallery', 0.3, true, true));
+      connectFolderBtn.addEventListener('click', () => recordInteraction('fs:connect', 0.45, true, true));
+      demoModeBtn.addEventListener('click', () => recordInteraction('mode:demo', 0.45, true, true, 'rgba(129, 140, 248, '));
+      compressToggle.addEventListener('change', () => recordInteraction(`webp:${compressToggle.checked ? 'on' : 'off'}`, 0.28, true, true));
+      uploadForm.addEventListener('submit', () => recordInteraction('vault:save', 0.75, true, true));
+      schemaToggleBtn.addEventListener('click', () => recordInteraction('schema:toggle', 0.32, true, true));
+      footerSchemaBtn.addEventListener('click', () => recordInteraction('schema:toggle', 0.32, true, false));
+      clearFiltersBtn.addEventListener('click', () => recordInteraction('filter:reset', 0.28, true, true));
+      copyPathBtn.addEventListener('click', () => recordInteraction('copy:path', 0.35, true, true));
+      deleteEntryBtn.addEventListener('click', () => recordInteraction('vault:delete', 0.55, true, true, 'rgba(248, 113, 113, '));
+      dropzone.addEventListener('drop', () => recordInteraction('drop:image', 0.65, true, true));
+      dropzone.addEventListener('dragenter', () => recordInteraction('drag:enter', 0.22, false, true));
+
+      searchInput.addEventListener('input', () => {
+        const now = Date.now();
+        energy = Math.min(1, energy + 0.08);
+        pendingBurst = Math.min(1, pendingBurst + 0.14);
+        if (now - lastInputTrailAt > 650) {
+          lastInputTrailAt = now;
+          recordInteraction('filter:search', 0.18, true, false);
+        }
+      });
+
+      window.addEventListener('paste', () => {
+        pulseKbd('paste');
+        recordInteraction('key:paste', 0.55, true, true, 'rgba(56, 189, 248, ');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+        if ((e.ctrlKey || e.metaKey) && key === 'v') {
+          pulseKbd('paste');
+        } else if (key === 'tab') {
+          pulseKbd('tab');
+          recordInteraction('key:tab', 0.16, true, false);
+        } else if (key === 'escape') {
+          pulseKbd('esc');
+          recordInteraction('key:esc', 0.2, true, false);
+        } else if (key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+          pulseKbd('slash');
+          recordInteraction('key:search', 0.22, true, false);
+        } else {
+          energy = Math.min(1, energy + 0.04);
+          pendingBurst = Math.min(1, pendingBurst + 0.08);
+        }
+      });
+
+      // Keep canvas buffer synced on resize (including when schema drawer opens)
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(resizeCanvas).observe(footer);
+      } else {
+        window.addEventListener('resize', resizeCanvas);
+      }
+
+      // Initialize
+      resizeCanvas();
+      updateScrollProgress();
+      syncVaultStats();
+      setPatternMode(patternMode, false);
+    })();
   </script>
 </body>
 </html>
